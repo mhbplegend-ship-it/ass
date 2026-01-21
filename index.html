@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ass</title>
+
+<style>
+body {
+  margin: 0;
+  background: #0b0b0b;
+  color: white;
+  font-family: Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+.container {
+  text-align: center;
+  z-index: 10;
+}
+
+select, button {
+  padding: 6px 14px;
+  font-size: 15px;
+  border-radius: 6px;
+  border: none;
+  margin: 4px;
+  cursor: pointer;
+}
+
+#moves {
+  margin-bottom: 8px;
+}
+
+#puzzle {
+  width: 90vw;
+  max-width: 360px;
+  aspect-ratio: 1 / 1;
+  display: grid;
+  gap: 0;
+  background: black;
+  margin: auto;
+}
+
+.tile {
+  background-image: url("image.jpg");
+  cursor: pointer;
+  filter: grayscale(100%);
+}
+
+#win {
+  margin-top: 14px;
+  font-size: 19px;
+  color: #ff9ad5;
+  display: none;
+}
+
+#joke {
+  margin-top: 8px;
+  color: #ffffff;
+}
+
+#win button {
+  margin-top: 10px;
+  background: #ff9ad5;
+  font-weight: bold;
+}
+
+#fullReveal {
+  position: fixed;
+  inset: 0;
+  background: black url("image.jpg") center / contain no-repeat;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 2s ease-in-out;
+  z-index: 5;
+}
+
+#fullReveal.show {
+  opacity: 1;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>ass</h1>
+
+  <select id="difficulty">
+    <option value="3">Easy (3×3)</option>
+    <option value="4">Medium (4×4)</option>
+    <option value="5">Hard (5×5)</option>
+    <option value="6">Expert (6×6)</option>
+  </select>
+  <button onclick="startGame()">Start</button>
+
+  <div id="moves">Moves: 0</div>
+  <div id="puzzle"></div>
+
+  <div id="win">
+    💖 You did it, Bianca 💖<br>
+    Every piece fits… just like us ❤️<br>
+    I love you.
+
+    <div id="joke">😏 My ass is bigger</div>
+
+    <br>
+    <button onclick="playAgain()">🔁 Play Again</button>
+  </div>
+</div>
+
+<div id="fullReveal"></div>
+<audio id="music" src="music.mp3" loop></audio>
+
+<script>
+let size = 3;
+let tiles = [];
+let emptyIndex = 0;
+let moves = 0;
+
+const puzzle = document.getElementById("puzzle");
+const movesDisplay = document.getElementById("moves");
+const winText = document.getElementById("win");
+const music = document.getElementById("music");
+const fullReveal = document.getElementById("fullReveal");
+
+function startGame() {
+  size = parseInt(document.getElementById("difficulty").value);
+  puzzle.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+  init();
+  shuffle();
+  music.play().catch(() => {});
+}
+
+function init() {
+  tiles = [];
+  puzzle.innerHTML = "";
+  moves = 0;
+  movesDisplay.textContent = "Moves: 0";
+  winText.style.display = "none";
+  fullReveal.classList.remove("show");
+
+  emptyIndex = size * size - 1;
+
+  for (let i = 0; i < size * size; i++) {
+    if (i === emptyIndex) {
+      tiles.push(null);
+    } else {
+      const tile = document.createElement("div");
+      tile.className = "tile";
+
+      const x = i % size;
+      const y = Math.floor(i / size);
+      tile.style.backgroundSize = `${size * 100}% ${size * 100}%`;
+      tile.style.backgroundPosition = `${(x / (size - 1)) * 100}% ${(y / (size - 1)) * 100}%`;
+      tile.dataset.correct = i;
+
+      tile.addEventListener("click", () => tryMove(tile));
+      tiles.push(tile);
+    }
+  }
+  render();
+}
+
+function tryMove(tile) {
+  const index = tiles.indexOf(tile);
+  const er = Math.floor(emptyIndex / size);
+  const ec = emptyIndex % size;
+  const r = Math.floor(index / size);
+  const c = index % size;
+
+  const adjacent =
+    (Math.abs(r - er) === 1 && c === ec) ||
+    (Math.abs(c - ec) === 1 && r === er);
+
+  if (!adjacent) return;
+
+  tiles[emptyIndex] = tile;
+  tiles[index] = null;
+  emptyIndex = index;
+
+  moves++;
+  movesDisplay.textContent = "Moves: " + moves;
+
+  render();
+  checkWin();
+}
+
+function render() {
+  puzzle.innerHTML = "";
+  tiles.forEach(t => puzzle.appendChild(t || document.createElement("div")));
+}
+
+function shuffle() {
+  const steps = size * size * 200;
+  for (let i = 0; i < steps; i++) {
+    const neighbors = getNeighbors(emptyIndex);
+    const r = neighbors[Math.floor(Math.random() * neighbors.length)];
+    tiles[emptyIndex] = tiles[r];
+    tiles[r] = null;
+    emptyIndex = r;
+  }
+  moves = 0;
+  movesDisplay.textContent = "Moves: 0";
+  render();
+}
+
+function getNeighbors(i) {
+  const n = [];
+  const r = Math.floor(i / size);
+  const c = i % size;
+  if (r > 0) n.push(i - size);
+  if (r < size - 1) n.push(i + size);
+  if (c > 0) n.push(i - 1);
+  if (c < size - 1) n.push(i + 1);
+  return n;
+}
+
+function checkWin() {
+  for (let i = 0; i < tiles.length; i++) {
+    if (tiles[i] && tiles[i].dataset.correct != i) return;
+  }
+
+  document.querySelectorAll(".tile").forEach(t => t.style.filter = "none");
+  winText.style.display = "block";
+  fullReveal.classList.add("show");
+}
+
+function playAgain() {
+  winText.style.display = "none";
+  fullReveal.classList.remove("show");
+  shuffle();
+}
+</script>
+
+</body>
+</html>
